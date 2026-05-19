@@ -1,10 +1,8 @@
 /** @type {import('next').NextConfig} */
+import { withWorkflow } from "workflow/next"; 
+
 const nextConfig = {
-  typescript: {
-    ignoreBuildErrors: true,
-  },
   images: {
-    unoptimized: true,
     remotePatterns: [
       {
         protocol: "https",
@@ -16,6 +14,6 @@ const nextConfig = {
       },
     ],
   },
-}
+};
 
-export default nextConfig
+export default withWorkflow(nextConfig); 

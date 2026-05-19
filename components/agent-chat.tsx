@@ -10,31 +10,77 @@
  *
  * Workshop docs: https://agent-foundations-certification.vercel.app/docs/chat-agent
  */
+import { useChat } from "@ai-sdk/react"; 
+import { Message, MessageContent, MessageResponse } from "./ai-elements/message"; 
 import { useState } from "react";
-import {
-  Conversation,
-  ConversationContent,
-  ConversationScrollButton,
-} from "@/components/ai-elements/conversation";
-import {
-  PromptInput,
-  PromptInputBody,
-  PromptInputFooter,
-  type PromptInputMessage,
-  PromptInputSubmit,
-  PromptInputTextarea,
-  PromptInputTools,
-} from "@/components/ai-elements/prompt-input";
+import { Conversation, ConversationContent, ConversationScrollButton } from "./ai-elements/conversation";
+import { PromptInput, PromptInputSubmit, PromptInputTools, PromptInputBody, PromptInputFooter, PromptInputTextarea, PromptInputMessage } from "./ai-elements/prompt-input";
+import type { ShoppingAgentUIMessage } from "@/lib/agent";
+import { AgentProductCard } from "./agent-product-card";
+import { AgentCategories } from "./agent-categories";
+import { AgentProductGrid } from "./agent-product-grid";
 
 export function AgentChat() {
   const [input, setInput] = useState("");
 
-  const handleSubmit = (message: PromptInputMessage) => {};
+  const { messages, error, sendMessage } = useChat<ShoppingAgentUIMessage>(); 
+
+  const handleSubmit = (message: PromptInputMessage) => { 
+    sendMessage({ text: input }); 
+    setInput(""); 
+  }; 
+
+  if (error) return <div>{error.message}</div>; 
 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <Conversation className="flex-1">
-        <ConversationContent>{null}</ConversationContent>
+        <ConversationContent>
+          {messages.map((m) =>
+            m.parts.map((p, i) => { 
+              switch (p.type) { 
+                case "text": 
+                  return ( 
+                    <Message key={`${m.id}-${i}`} from={m.role}>
+                      <MessageContent>
+                        <MessageResponse>{p.text}</MessageResponse>
+                      </MessageContent>
+                    </Message>
+                  ); 
+                case "tool-getProductDetails":
+                  return (
+                    <AgentProductCard key={`${m.id}-${i}`} invocation={p} />
+                  )
+                case "tool-searchProducts":
+                  return (
+                    <AgentProductGrid
+                      key={`${m.id}-${i}`}
+                      invocation={p}
+                      onSelectProduct={(prod) =>
+                        sendMessage({
+                          text: `Tell me more about ${prod.name}.`,
+                        })
+                      }
+                    />
+                  );
+                case "tool-getAllCategories":
+                  return (
+                    <AgentCategories
+                      key={`${m.id}-${i}`}
+                      invocation={p}
+                      onSelectCategory={(c) =>
+                        sendMessage({
+                          text: `Show me products in the ${c.name} category.`,
+                        })
+                      }
+                    />
+                  );
+                default: 
+                  return null; 
+              } 
+            }) 
+          )}
+          </ConversationContent>
         <ConversationScrollButton />
       </Conversation>
 
